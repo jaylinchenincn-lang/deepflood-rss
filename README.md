@@ -5,10 +5,10 @@
 ## 订阅地址
 
 ```
-https://jaylinchenincn-lang.github.io/img-repo/rss.xml
+https://jaylinchenincn-lang.github.io/deepflood-rss/rss.xml
 ```
 
-首页（含复制按钮）：<https://jaylinchenincn-lang.github.io/img-repo/>
+首页（含复制按钮）：<https://jaylinchenincn-lang.github.io/deepflood-rss/>
 
 ## 工作方式
 
