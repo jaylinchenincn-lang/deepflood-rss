@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeepFlood RSS 镜像</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f7f9;
+    --card: #ffffff;
+    --fg: #1c1e21;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --accent: #2563eb;
+    --accent-fg: #ffffff;
+    --code-bg: #f0f2f5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115;
+      --card: #171a21;
+      --fg: #e8eaed;
+      --muted: #9aa1ac;
+      --border: #262b35;
+      --accent: #4f8cff;
+      --accent-fg: #0b0d12;
+      --code-bg: #1f2430;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    line-height: 1.6;
+  }
+  .card {
+    width: 100%;
+    max-width: 620px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, .06);
+  }
+  h1 { margin: 0 0 6px; font-size: 22px; }
+  .sub { margin: 0 0 22px; color: var(--muted); font-size: 14px; }
+  .label { font-size: 13px; color: var(--muted); margin: 18px 0 6px; }
+  .url-row {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+  }
+  code {
+    flex: 1;
+    min-width: 0;
+    padding: 11px 12px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    overflow-x: auto;
+    white-space: nowrap;
+    line-height: 1.5;
+  }
+  button {
+    padding: 0 16px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--accent);
+    color: var(--accent-fg);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  button:active { transform: translateY(1px); }
+  .meta {
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .meta b { color: var(--fg); font-weight: 600; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <h1>DeepFlood RSS 镜像</h1>
+    <p class="sub">GitHub Actions 定时抓取 · GitHub Pages 静态托管</p>
+
+    <div class="label">RSS 订阅地址（粘贴到阅读器）</div>
+    <div class="url-row">
+      <code id="feed-url">https://jaylinchenincn-lang.github.io/img-repo/rss.xml</code>
+      <button id="copy-btn" type="button">复制</button>
+    </div>
+
+    <div class="label">原始源（备用）</div>
+    <div class="url-row">
+      <code>https://www.deepflood.com/rss.xml</code>
+    </div>
+
+    <div class="meta">
+      <div>最近一次抓取：<b>__UPDATED_AT__</b>（UTC+8）</div>
+      <div>更新频率：约每 15 分钟 · 抓取失败时保留上一次成功内容</div>
+      <div>直接打开 XML：<a href="rss.xml">rss.xml</a></div>
+    </div>
+  </main>
+
+  <script>
+    const btn = document.getElementById("copy-btn");
+    btn.addEventListener("click", async () => {
+      const url = document.getElementById("feed-url").textContent.trim();
+      try {
+        await navigator.clipboard.writeText(url);
+        btn.textContent = "已复制";
+      } catch (e) {
+        const range = document.createRange();
+        range.selectNodeContents(document.getElementById("feed-url"));
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        btn.textContent = "已选中";
+      }
+      setTimeout(() => { btn.textContent = "复制"; }, 1600);
+    });
+  </script>
+</body>
+</html>

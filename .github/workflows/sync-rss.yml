@@ -1,0 +1,102 @@
+name: Sync DeepFlood RSS & Deploy Pages
+
+on:
+  schedule:
+    # 每 15 分钟抓取一次（GitHub 定时任务可能延迟几分钟，属正常现象）
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch DeepFlood RSS
+        id: fetch
+        shell: bash
+        run: |
+          set -uo pipefail
+          UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+          tmp="$(mktemp)"
+          code="$(curl -sS -L --compressed --retry 3 --retry-all-errors --retry-delay 5 --max-time 45 \
+            -A "$UA" \
+            -H "Accept: application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8" \
+            -H "Accept-Language: zh-CN,zh;q=0.9,en;q=0.8" \
+            -o "$tmp" -w '%{http_code}' \
+            "https://www.deepflood.com/rss.xml" || echo "000")"
+          echo "HTTP status: $code"
+          size="$(wc -c < "$tmp" | tr -d ' ')"
+          echo "Response size: $size bytes"
+          if [ "$code" != "200" ]; then
+            echo "::error::抓取失败，HTTP $code，保留上一次成功的 rss.xml"
+            exit 1
+          fi
+          if ! head -c 300 "$tmp" | grep -qE '<\?xml|<rss'; then
+            echo "::error::返回内容不是 RSS/XML（可能被盾拦截），保留上一次成功的 rss.xml"
+            head -c 300 "$tmp"
+            exit 1
+          fi
+          if ! grep -q '<channel>' "$tmp"; then
+            echo "::error::RSS 内容缺少 <channel>，保留上一次成功的 rss.xml"
+            exit 1
+          fi
+          cp "$tmp" rss.xml
+          echo "RSS 抓取成功，条目数：$(grep -o '<item>' "$tmp" | wc -l | tr -d ' ')"
+
+      - name: Build Pages site
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p public
+          cp rss.xml public/rss.xml
+          python3 - <<'PY'
+          from datetime import datetime, timedelta, timezone
+          from pathlib import Path
+
+          tpl = Path("site/index.html").read_text(encoding="utf-8")
+          now = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M:%S")
+          Path("public/index.html").write_text(tpl.replace("__UPDATED_AT__", now), encoding="utf-8")
+          PY
+
+      - name: Commit updated feed
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- rss.xml; then
+            echo "rss.xml 无变化，跳过提交"
+          else
+            git add rss.xml
+            git commit -m "chore: update rss.xml ($(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M') UTC+8)"
+            git pull --rebase --autostash origin main
+            git push origin HEAD:main
+          fi
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
